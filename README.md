@@ -17,3 +17,4 @@ make stop    # stop the container
 
 **Note:** open `web/index.html` only via `make web`, not by opening the file directly
 (`file://`) — Ollama rejects the `null` origin and requests fail with a CORS error.
+
