@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>poc-ollama</title>
+<style>
+  body { font-family: -apple-system, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 16px; }
+  h1 { font-size: 18px; }
+  textarea { width: 100%; height: 120px; font-family: inherit; font-size: 14px; padding: 8px; box-sizing: border-box; }
+  button { margin-top: 8px; padding: 8px 20px; font-size: 14px; cursor: pointer; }
+  button:disabled { cursor: default; opacity: 0.5; }
+  pre { white-space: pre-wrap; background: #f4f4f4; padding: 12px; border-radius: 6px; min-height: 40px; }
+  .meta { color: #666; font-size: 12px; margin-top: 4px; }
+</style>
+</head>
+<body>
+  <h1>poc-ollama — <span id="model"></span></h1>
+  <textarea id="prompt" placeholder="Napisz prompt...">Write a Python function that returns the nth Fibonacci number.</textarea>
+  <div>
+    <button id="send">Wyślij</button>
+    <span class="meta" id="status"></span>
+  </div>
+  <pre id="output"></pre>
+
+<script>
+const OLLAMA_URL = 'http://localhost:8080';
+const MODEL = 'qwen2.5-coder:3b';
+document.getElementById('model').textContent = MODEL;
+
+const promptEl = document.getElementById('prompt');
+const outputEl = document.getElementById('output');
+const statusEl = document.getElementById('status');
+const sendBtn = document.getElementById('send');
+
+async function send() {
+  const prompt = promptEl.value.trim();
+  if (!prompt) return;
+
+  sendBtn.disabled = true;
+  outputEl.textContent = '';
+  statusEl.textContent = 'generuję...';
+  const start = performance.now();
+
+  try {
+    const res = await fetch(`${OLLAMA_URL}/api/generate`, {
+      method: 'POST',
+      body: JSON.stringify({ model: MODEL, prompt, stream: false })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+    const data = await res.json();
+    outputEl.textContent = data.response;
+    statusEl.textContent = `${((performance.now() - start) / 1000).toFixed(1)}s`;
+  } catch (err) {
+    outputEl.textContent = `Błąd: ${err.message}\n\nSprawdź czy kontener działa: make run`;
+    statusEl.textContent = '';
+  } finally {
+    sendBtn.disabled = false;
+  }
+}
+
+sendBtn.addEventListener('click', send);
+promptEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send();
+});
+</script>
+</body>
+</html>
